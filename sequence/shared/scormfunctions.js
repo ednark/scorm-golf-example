@@ -119,7 +119,7 @@ function ScormProcessTerminate(){
     var result;
     
     //Don't terminate if we haven't initialized or if we've already terminated
-    if (initialized == false || terminateCalled == true){return;}
+    if (initialized == false || terminateCalled == true){return "";}
     
     result = API.Terminate("");
     
@@ -152,7 +152,7 @@ function ScormProcessGetValue(element, checkError){
     
     var result;
     
-    if (initialized == false || terminateCalled == true){return;}
+    if (initialized == false || terminateCalled == true){return "";}
     
     result = API.GetValue(element);
     
@@ -178,7 +178,7 @@ function ScormProcessSetValue(element, value){
    
     var result;
     
-    if (initialized == false || terminateCalled == true){return;}
+    if (initialized == false || terminateCalled == true){return "";}
     
     result = API.SetValue(element, value);
     

@@ -527,6 +527,9 @@
     function FindObjectiveIndex(objectiveId){
         var objCount = ScormProcessGetValue("cmi.objectives._count", true);
         
+        //when not connected to an LMS there is no objectives collection to search
+        if (objCount == null || objCount == ""){return;}
+        
         for (var i=0; i < objCount; i++){
             var objId = ScormProcessGetValue("cmi.objectives." + i + ".id", true);
             
