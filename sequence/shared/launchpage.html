@@ -363,5 +363,22 @@
         <!--<input type="button" value="Exit" id="butExit" onclick="doExit();"/>-->
     </div>
 
+
+<script type="text/javascript">
+//web-only convenience: when no LMS is present, offer a direct link to the quiz.
+//(inside a real LMS the sequencing rules govern when the learner sees the
+//assessment, so this button is not rendered.)
+window.addEventListener("load", function(){
+    if (typeof API != "undefined" && API == null && document.getElementById("navDiv")){
+        var quizButton = document.createElement("input");
+        quizButton.type = "button";
+        quizButton.value = "Take the Quiz";
+        quizButton.onclick = function(){
+            window.location.href = "assessmenttemplate.html?questions=Playing&questions=Etiquette&questions=Handicapping&questions=HavingFun";
+        };
+        document.getElementById("navDiv").appendChild(quizButton);
+    }
+});
+</script>
 </body>
 </html>

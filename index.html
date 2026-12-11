@@ -7,48 +7,109 @@
     <style type="text/css">
         body { margin: 20px 40px; max-width: 720px; }
         p, li { font-family: verdana, helvetica, arial, sans-serif; font-size: 13px; }
-        h1, h2 { color: #003366; font-family: helvetica, arial, sans-serif; }
+        h1, h2, h3 { color: #003366; font-family: helvetica, arial, sans-serif; }
         h1 { font-size: 25px; }
-        h2 { font-size: 18px; margin-bottom: 4px; }
-        .example { margin-bottom: 28px; }
+        h2 { font-size: 20px; }
+        h3 { font-size: 16px; margin-bottom: 4px; }
+        .example { margin-bottom: 24px; }
         .example a { color: #003366; font-weight: bold; }
+        .launch { font-size: 12px; }
     </style>
 </head>
 <body>
     <h1>SCORM Golf Examples</h1>
-    <p>Three SCORM 2004 3rd Edition example packages demonstrating different
-       aspects of the standard, each built around the same "Golf Explained"
-       course. Provided by Rustici Software
+    <p>Eight SCORM example packages demonstrating different aspects of the
+       standard, each built around the same "Golf Explained" course.
+       Provided by Rustici Software
        (<a href="simple/shared/cclicense.png">Creative Commons licensed</a>).</p>
 
+    <h2>Run-time Examples</h2>
+
     <section class="example">
-        <h2><a href="simple/index.html">Run-time Basic Calls</a></h2>
+        <h3><a href="simple/index.html">Run-time Basic Calls</a> <span class="launch">(SCORM 2004 3rd Ed.)</span></h3>
         <p>A single multi-page SCO demonstrating basic runtime calls:
            bookmarking, completion and success status, score and time,
            plus a simple controller for intra-SCO navigation.</p>
         <ul>
-            <li><a href="simple/shared/launchpage.html">Launch as an LMS would</a></li>
+            <li class="launch"><a href="simple/shared/launchpage.html">Launch as an LMS would</a></li>
         </ul>
     </section>
 
     <section class="example">
-        <h2><a href="advanced/index.html">Run-time Advanced Calls</a></h2>
+        <h3><a href="advanced/index.html">Run-time Advanced Calls</a> <span class="launch">(SCORM 2004 3rd Ed.)</span></h3>
         <p>A single multi-page SCO demonstrating advanced runtime calls:
            reporting interactions (question results), progress towards
            specific learning objectives, and a passing score specified
            in the manifest rather than hard-coded in the content.</p>
         <ul>
-            <li><a href="advanced/shared/launchpage.html">Launch as an LMS would</a></li>
+            <li class="launch"><a href="advanced/shared/launchpage.html">Launch as an LMS would</a></li>
         </ul>
     </section>
 
+    <h2>Sequencing Examples</h2>
+
     <section class="example">
-        <h2><a href="sequence/index.html">Sequencing Post Test Rollup</a></h2>
+        <h3><a href="sequence/index.html">Post Test Rollup</a> <span class="launch">(SCORM 2004 3rd Ed.)</span></h3>
         <p>Multiple SCOs with sequencing: the learner must visit the sections
            in order, may review but not skip ahead, and the course is only
            completed by passing the post test (rollup from the post test alone).</p>
         <ul>
-            <li><a href="sequence/shared/launchpage.html?content=playing">Launch as an LMS would</a></li>
+            <li class="launch"><a href="sequence/shared/launchpage.html?content=playing">Launch as an LMS would</a></li>
+        </ul>
+    </section>
+
+    <section class="example">
+        <h3><a href="sequence-2/index.html">Forced Order</a> <span class="launch">(SCORM 2004 3rd Ed.)</span></h3>
+        <p>Requires the learner to visit the SCOs in order &mdash; backwards
+           review is allowed, but not skipping ahead. All activities must be
+           completed and satisfied to roll up as complete, and a sequencing
+           collection defines rules common to every item.</p>
+        <ul>
+            <li class="launch"><a href="sequence-2/shared/launchpage.html?content=playing">Launch as an LMS would</a></li>
+        </ul>
+    </section>
+
+    <section class="example">
+        <h3><a href="sequence-3/index.html">4th Edition Features</a> <span class="launch">(SCORM 2004 4th Ed.)</span></h3>
+        <p>Extends the Post Test Rollup example with 4th Edition features:
+           the "jump" navigation request to skip straight to the test from
+           within a SCO, and global objectives that use completion status
+           (not just success status) to drive prerequisites.</p>
+        <ul>
+            <li class="launch"><a href="sequence-3/shared/launchpage.html?content=playing">Launch as an LMS would</a></li>
+        </ul>
+    </section>
+
+    <section class="example">
+        <h3><a href="sequence-4/index.html">Pre or Post Test Rollup</a> <span class="launch">(SCORM 2004 3rd Ed.)</span></h3>
+        <p>Free-form navigation with a one-attempt pre-test. The course is
+           completed by passing the pre-test (testing out) or by completing
+           all content and passing the post test; once a test is satisfied,
+           both are disabled.</p>
+        <ul>
+            <li class="launch"><a href="sequence-4/shared/launchpage.html?content=playing">Launch as an LMS would</a></li>
+        </ul>
+    </section>
+
+    <section class="example">
+        <h3><a href="sequence-5/index.html">Random Test</a> <span class="launch">(SCORM 2004 3rd Ed.)</span></h3>
+        <p>The post test is a bank of four possible tests, one randomly
+           selected per attempt, with two tries to pass. Course status is
+           determined solely by the post test, with score rolled up via a
+           global objective.</p>
+        <ul>
+            <li class="launch"><a href="sequence-5/shared/launchpage.html?content=playing">Launch as an LMS would</a></li>
+        </ul>
+    </section>
+
+    <section class="example">
+        <h3><a href="sequence-6/index.html">Simple Remediation</a> <span class="launch">(SCORM 2004 3rd Ed.)</span></h3>
+        <p>Flow-only navigation where each SCO and test is tied to a learning
+           objective: satisfied objectives are skipped, and unmastered ones
+           are remediated by retaking content and tests. Only the tests count
+           towards rollup.</p>
+        <ul>
+            <li class="launch"><a href="sequence-6/shared/launchpage.html?content=playing">Launch as an LMS would</a></li>
         </ul>
     </section>
 </body>
