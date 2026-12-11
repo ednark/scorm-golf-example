@@ -527,8 +527,14 @@
     function FindObjectiveIndex(objectiveId){
         var objCount = ScormProcessGetValue("cmi.objectives._count", true);
         
-        //when not connected to an LMS there is no objectives collection to search
-        if (objCount == null || objCount == ""){return;}
+        //when the objectives collection is empty (objectives not declared
+        //in the manifest, or no LMS present), create the objective through
+        //runtime calls instead of searching for it.
+        if (objCount == null || objCount == "" || isNaN(parseInt(objCount, 10))){
+            ScormProcessSetValue("cmi.objectives.0.id", objectiveId);
+            return 0;
+        }
+
         
         for (var i=0; i < objCount; i++){
             var objId = ScormProcessGetValue("cmi.objectives." + i + ".id", true);
@@ -538,7 +544,11 @@
             }
         }
         
-        alert("ERROR - could not find objective: " + objectiveId);
+        //not found among declared objectives: append a new entry
+        var newIndex = parseInt(objCount, 10);
+        ScormProcessSetValue("cmi.objectives." + newIndex + ".id", objectiveId);
+        return newIndex;
+
     }
     </script>
 
