@@ -3,63 +3,52 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Golf Explained</title>
-    <link href="shared/style.css" rel="stylesheet" type="text/css" />
+    <title>SCORM Golf Examples</title>
     <style type="text/css">
-        ul.menu { list-style: none; padding-left: 0; }
-        ul.menu li { margin: 6px 0; }
-        ul.menu a { font-family: verdana, helvetica, arial, sans-serif; font-size: 13px; color: #003366; }
-        section { margin-bottom: 28px; }
+        body { margin: 20px 40px; max-width: 720px; }
+        p, li { font-family: verdana, helvetica, arial, sans-serif; font-size: 13px; }
+        h1, h2 { color: #003366; font-family: helvetica, arial, sans-serif; }
+        h1 { font-size: 25px; }
+        h2 { font-size: 18px; margin-bottom: 4px; }
+        .example { margin-bottom: 28px; }
+        .example a { color: #003366; font-weight: bold; }
     </style>
 </head>
 <body>
-    <h1>Golf Explained</h1>
-    <p>An interactive introduction to the game of golf, adapted from the
-       SCORM 2004 run-time example by Rustici Software
-       (<a href="shared/cclicense.png">Creative Commons licensed</a>).</p>
+    <h1>SCORM Golf Examples</h1>
+    <p>Three SCORM 2004 3rd Edition example packages demonstrating different
+       aspects of the standard, each built around the same "Golf Explained"
+       course. Provided by Rustici Software
+       (<a href="simple/shared/cclicense.png">Creative Commons licensed</a>).</p>
 
-    <section>
-        <h2>Playing</h2>
-        <ul class="menu">
-            <li><a href="Playing/Playing.html">Playing the Game</a></li>
-            <li><a href="Playing/Par.html">Par</a></li>
-            <li><a href="Playing/Scoring.html">Scoring</a></li>
-            <li><a href="Playing/OtherScoring.html">Other Forms of Scoring</a></li>
-            <li><a href="Playing/RulesOfGolf.html">Rules of Golf</a></li>
+    <section class="example">
+        <h2><a href="simple/index.html">Run-time Basic Calls</a></h2>
+        <p>A single multi-page SCO demonstrating basic runtime calls:
+           bookmarking, completion and success status, score and time,
+           plus a simple controller for intra-SCO navigation.</p>
+        <ul>
+            <li><a href="simple/shared/launchpage.html">Launch as an LMS would</a></li>
         </ul>
     </section>
 
-    <section>
-        <h2>Etiquette</h2>
-        <ul class="menu">
-            <li><a href="Etiquette/Course.html">Maintaining the Course</a></li>
-            <li><a href="Etiquette/Distracting.html">Distracting Other Players</a></li>
-            <li><a href="Etiquette/Play.html">Playing the Game</a></li>
+    <section class="example">
+        <h2><a href="advanced/index.html">Run-time Advanced Calls</a></h2>
+        <p>A single multi-page SCO demonstrating advanced runtime calls:
+           reporting interactions (question results), progress towards
+           specific learning objectives, and a passing score specified
+           in the manifest rather than hard-coded in the content.</p>
+        <ul>
+            <li><a href="advanced/shared/launchpage.html">Launch as an LMS would</a></li>
         </ul>
     </section>
 
-    <section>
-        <h2>Handicapping</h2>
-        <ul class="menu">
-            <li><a href="Handicapping/Overview.html">Overview</a></li>
-            <li><a href="Handicapping/CalculatingHandicap.html">Calculating a Handicap</a></li>
-            <li><a href="Handicapping/CalculatingScore.html">Calculating a Score</a></li>
-            <li><a href="Handicapping/Example.html">Example</a></li>
-        </ul>
-    </section>
-
-    <section>
-        <h2>Having Fun</h2>
-        <ul class="menu">
-            <li><a href="HavingFun/HowToHaveFun.html">How to Have Fun</a></li>
-            <li><a href="HavingFun/MakeFriends.html">Make Friends</a></li>
-        </ul>
-    </section>
-
-    <section>
-        <h2>Test Your Knowledge</h2>
-        <ul class="menu">
-            <li><a href="shared/assessmenttemplate.html?questions=Playing&amp;questions=Etiquette&amp;questions=Handicapping&amp;questions=HavingFun">Take the Quiz</a></li>
+    <section class="example">
+        <h2><a href="sequence/index.html">Sequencing Post Test Rollup</a></h2>
+        <p>Multiple SCOs with sequencing: the learner must visit the sections
+           in order, may review but not skip ahead, and the course is only
+           completed by passing the post test (rollup from the post test alone).</p>
+        <ul>
+            <li><a href="sequence/shared/launchpage.html?content=playing">Launch as an LMS would</a></li>
         </ul>
     </section>
 </body>
