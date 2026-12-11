@@ -7,6 +7,53 @@
 	</style>
 	<script src="../shared/scormfunctions.js" type="text/javascript"></script>
 	<script src="../shared/contentfunctions.js" type="text/javascript"></script>
+    <script type="text/javascript">
+    /*
+    Reports video completion as a learning objective ("obj_video").
+
+    The objective is created through runtime calls rather than being declared
+    in the manifest, so the page first searches the objectives collection for
+    it and appends a new entry if it does not exist. When there is no LMS
+    (for example, when this content is hosted as a plain web app), the
+    ScormProcessGetValue and ScormProcessSetValue calls in
+    shared/scormfunctions.js no-op quietly, so playback is unaffected.
+    */
+    var videoObjectiveId = "obj_video";
+
+    function FindOrCreateVideoObjectiveIndex(){
+        var objCount = ScormProcessGetValue("cmi.objectives._count", true);
+        objCount = (objCount == "" || objCount == null) ? 0 : parseInt(objCount, 10);
+        if (isNaN(objCount)){return null;}
+
+        for (var i = 0; i < objCount; i++){
+            if (ScormProcessGetValue("cmi.objectives." + i + ".id", true) == videoObjectiveId){
+                return i;
+            }
+        }
+
+        //not found: claim the next slot and initialize it
+        ScormProcessSetValue("cmi.objectives." + objCount + ".id", videoObjectiveId);
+        ScormProcessSetValue("cmi.objectives." + objCount + ".completion_status", "incomplete");
+        return objCount;
+    }
+
+    function ReportVideoCompletion(){
+        var objIndex = FindOrCreateVideoObjectiveIndex();
+        if (objIndex == null){return;}
+
+        ScormProcessSetValue("cmi.objectives." + objIndex + ".completion_status", "completed");
+        ScormProcessSetValue("cmi.objectives." + objIndex + ".success_status", "passed");
+        ScormProcessSetValue("cmi.objectives." + objIndex + ".score.scaled", "1");
+    }
+
+    window.addEventListener("load", function(){
+        var video = document.getElementById("golfvideo");
+        video.addEventListener("ended", function(){
+            window.videoReported = true;   //testability: observable without an LMS
+            ReportVideoCompletion();
+        });
+    });
+    </script>
     <style type="text/css">
         video#golfvideo
         {
@@ -36,11 +83,13 @@
    Captions are supplied via a WebVTT <code>&lt;track&gt;</code> element
    for accessibility.</p>
 
-<p>Inside an LMS, video playback position or completion could be reported
-   to the SCORM data model (for example, via a learning objective when the
-   video finishes playing). On a plain web host, playback works the same
-   but nothing is recorded anywhere &mdash; which is exactly the boundary
-   this example set is built to demonstrate.</p>
+<p>Inside an LMS, watching the video through to the end reports a learning
+   objective (<code>obj_video</code>) as completed and passed, using the
+   SCORM 2004 runtime <code>cmi.objectives</code> collection. The objective
+   is created through runtime calls rather than declared in the manifest.
+   On a plain web host, playback works the same but nothing is recorded
+   anywhere &mdash; which is exactly the boundary this example set is built
+   to demonstrate.</p>
 
 </body>
 </html>
