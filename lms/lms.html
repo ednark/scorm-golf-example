@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Browser LMS - SCORM Golf Examples</title>
+<style>
+    html, body { margin: 0; padding: 0; height: 100%; font-family: verdana, helvetica, arial, sans-serif; }
+    #app { display: flex; height: 100%; }
+    #contentPane { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    #lmsBar { background: #003366; color: #fff; padding: 6px 12px; font-size: 12px; }
+    #lmsBar a { color: #cfe2ff; }
+    #contentFrame { flex: 1; width: 100%; border: 0; }
+    #panelToggle { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; margin-left: 10px; }
+    #panel { display: none; width: 360px; box-sizing: border-box; background: #1e2430; color: #dfe5ea; padding: 14px; overflow-y: auto; font-size: 12px; }
+    #app.panel-on #panel { display: block; }
+    #panel h1 { font-size: 15px; color: #fff; margin: 0 0 2px 0; }
+    #panel h2 { font-size: 12px; color: #9fb3c8; text-transform: uppercase; letter-spacing: 1px; margin: 18px 0 6px 0; border-bottom: 1px solid #39435485; padding-bottom: 3px; }
+    #panel table { width: 100%; border-collapse: collapse; }
+    #panel td { padding: 3px 4px; vertical-align: top; border-bottom: 1px solid #2a3242; }
+    #panel td.k { color: #9fb3c8; width: 42%; }
+    #panel td.v { font-family: monospace; word-break: break-all; }
+    .badge { display: inline-block; padding: 1px 7px; border-radius: 8px; font-size: 11px; font-family: monospace; }
+    .b-completed, .b-passed { background: #1d4d2b; color: #9fe0af; }
+    .b-incomplete, .b-failed { background: #4d321d; color: #e0b89f; }
+    .b-unknown { background: #333c4c; color: #9fb3c8; }
+    .b-correct { background: #1d4d2b; color: #9fe0af; }
+    .b-incorrect { background: #5a1f24; color: #f0a9a9; }
+    button { background: #2f6fad; color: #fff; border: 0; border-radius: 4px; padding: 6px 12px; font-size: 12px; cursor: pointer; margin: 10px 6px 0 0; }
+    button.danger { background: #8c2f39; }
+    #srcName { font-family: monospace; }
+    .hint { color: #7d8ea3; font-size: 11px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="app">
+    <div id="contentPane">
+        <div id="lmsBar">
+            Browser LMS &mdash; hosting <span id="srcName"></span>
+            &nbsp;|&nbsp; <a href="../index.html">Back to all examples</a>
+            <button id="panelToggle" onclick="togglePanel()">Show learner record</button>
+        </div>
+        <iframe id="contentFrame" title="Course content"></iframe>
+    </div>
+    <aside id="panel">
+        <h1>Learner Record</h1>
+        <div class="hint">A localStorage-backed SCORM 2004 API. The content in the iframe discovers it exactly as it would discover a real LMS in a parent window.</div>
+
+        <h2>Learner</h2>
+        <table id="learnerTable"></table>
+
+        <h2>Course Status</h2>
+        <table id="statusTable"></table>
+
+        <h2>Learning Objectives</h2>
+        <table id="objectivesTable"></table>
+
+        <h2>Interactions</h2>
+        <table id="interactionsTable"></table>
+
+        <h2>Data Store</h2>
+        <table id="dataBucketsTable"></table>
+
+        <button onclick="resetProgress()">Reset this learner&rsquo;s progress</button>
+        <span class="hint">Stored in localStorage under <span id="storeKey"></span></span>
+    </aside>
+</div>
+
+<script>
+var params = new URLSearchParams(location.search);
+var src = params.get("src") || "simple/shared/launchpage.html";
+document.getElementById("srcName").textContent = src;
+document.getElementById("storeKey").textContent = "golfLms:" + src;
+//lms.html lives in /lms/, so resolve the course src against the site root
+document.getElementById("contentFrame").src = "../" + src;
+
+/*************************************/
+//Learner record storage (localStorage)
+/*************************************/
+var storeKey = "golfLms:" + src;
+
+function seedRecord(){
+    var s = {};
+    s["cmi.learner_name"] = "Ang Learner";
+    s["cmi.learner_id"] = "learner-001";
+    s["cmi.completion_status"] = "unknown";
+    s["cmi.success_status"] = "unknown";
+    s["cmi.entry"] = "ab-initio";
+    s["cmi.location"] = "";
+    //sequence-3 declares one data bucket in its manifest for shared notes
+    if (src.indexOf("sequence-3") !== -1){
+        s["adl.data._count"] = "1";
+        s["adl.data.0.id"] = "com.scorm.golfsamples.sequencing.forcedsequential.notesStorage";
+        s["adl.data.0.store"] = "";
+    }
+    return s;
+}
+
+function loadRecord(){
+    try {
+        var raw = localStorage.getItem(storeKey);
+        return raw ? JSON.parse(raw) : seedRecord();
+    } catch (e) { return seedRecord(); }
+}
+function saveRecord(){ localStorage.setItem(storeKey, JSON.stringify(store)); }
+var store = loadRecord();
+
+/*************************************/
+//SCORM 2004 API (API_1484_11)
+/*************************************/
+var apiState = "not-initialized";
+var lastError = "0";
+var activeStandard = null;   //"2004" | "1.2" | null
+
+function growCollection(prefix, element){
+    //when the content writes to entry N of a collection, keep _count = N+1
+    var m = element.match(new RegExp("^" + prefix.replace(/\./g, "\\.") + "\\.(\\d+)\\."));
+    if (!m){ return; }
+    var n = parseInt(m[1], 10);
+    var countKey = prefix + "._count";
+    var current = parseInt(store[countKey] || "0", 10);
+    if (n >= current){ store[countKey] = String(n + 1); }
+}
+
+function defaultFor(element){
+    if (element === "cmi.completion_status"){ return "unknown"; }
+    if (element === "cmi.success_status"){ return "unknown"; }
+    if (element === "cmi.entry"){ return "ab-initio"; }
+    //version/children discovery calls made by authoring-tool drivers
+    if (element === "cmi._version"){ return "3.0"; }
+    if (element === "cmi._children"){
+        return "completion_status,credit,entry,exit,interactions,learner_id,learner_name,location,objectives,score,session_time,success_status,suspend_data,total_time";
+    }
+    if (element === "cmi.objectives._children"){ return "id,completion_status,success_status,progress_measure,score"; }
+    if (element === "cmi.interactions._children"){ return "id,type,objectives,timestamp,correct_responses,weighting,learner_response,result,latency,description"; }
+    if (element === "cmi.score._children"){ return "scaled,raw,min,max"; }
+    return "";
+}
+
+function beginSession(standard){
+    if (apiState !== "not-initialized"){ return false; }
+    //resume semantics: if a bookmark or suspend data exists, this is a resumption
+    var hasProgress = (store["cmi.location"] || "") !== "" ||
+                      (store["cmi.suspend_data"] || "") !== "" ||
+                      (store["cmi.core.lesson_location"] || "") !== "";
+    store["cmi.entry"] = hasProgress ? "resume" : "ab-initio";
+    saveRecord();
+    apiState = "running";
+    activeStandard = standard;
+    lastError = "0";
+    return true;
+}
+
+window.API_1484_11 = {
+    Initialize: function(parameter){
+        if (!beginSession("2004")){ lastError = "103"; return "false"; }
+        return "true";
+    },
+    Terminate: function(parameter){
+        if (apiState !== "running"){ lastError = "112"; return "false"; }
+        apiState = "terminated";
+        saveRecord();
+        lastError = "0";
+        return "true";
+    },
+    GetValue: function(element){
+        if (apiState !== "running"){ lastError = "122"; return ""; }
+        if (element === "cmi.objectives._count"){ return store["cmi.objectives._count"] || "0"; }
+        if (element === "cmi.interactions._count"){ return store["cmi.interactions._count"] || "0"; }
+        if (element === "adl.data._count"){ return store["adl.data._count"] || "0"; }
+        var value = store[element];
+        lastError = "0";
+        return (value === undefined) ? defaultFor(element) : value;
+    },
+    SetValue: function(element, value){
+        if (apiState !== "running"){ lastError = "132"; return "false"; }
+        store[element] = String(value);
+        growCollection("cmi.objectives", element);
+        growCollection("cmi.interactions", element);
+        growCollection("adl.data", element);
+        saveRecord();
+        lastError = "0";
+        return "true";
+    },
+    Commit: function(parameter){ lastError = "0"; return "true"; },
+    GetLastError: function(){ return lastError; },
+    GetErrorString: function(code){ return (code === "0" || code === 0) ? "No error" : "SCORM error " + code; },
+    GetDiagnostic: function(code){ return ""; }
+};
+
+/*************************************/
+//SCORM 1.2 API (API)
+//Maps cmi.core.* and other 1.2 elements onto the same learner record, so a
+//course published as SCORM 1.2 (e.g. Adobe Captivate's default) records into
+//the same store and the same panel.
+/*************************************/
+
+//translate 1.2 element names to the 2004-style keys used in the record
+var map12 = {
+    "cmi.core.student_name": "cmi.learner_name",
+    "cmi.core.student_id": "cmi.learner_id",
+    "cmi.core.lesson_location": "cmi.location",
+    "cmi.core.entry": "cmi.entry",
+    "cmi.core.score.raw": "cmi.score.raw",
+    "cmi.core.score.max": "cmi.score.max",
+    "cmi.core.score.min": "cmi.score.min",
+    "cmi.core.total_time": "cmi.total_time",
+    "cmi.core.session_time": "cmi.session_time",
+    "cmi.core.exit": "cmi.exit",
+    "cmi.suspend_data": "cmi.suspend_data"
+};
+
+function setLessonStatus(value){
+    //1.2 conflates completion and success in one element
+    store["cmi.core.lesson_status"] = value;
+    if (value === "passed"){ store["cmi.success_status"] = "passed"; store["cmi.completion_status"] = "completed"; }
+    else if (value === "failed"){ store["cmi.success_status"] = "failed"; store["cmi.completion_status"] = "completed"; }
+    else if (value === "completed"){ store["cmi.completion_status"] = "completed"; }
+    else if (value === "incomplete"){ store["cmi.completion_status"] = "incomplete"; }
+    else if (value === "browsed"){ store["cmi.completion_status"] = "browsed"; }
+    else if (value === "not attempted"){ store["cmi.completion_status"] = "not attempted"; store["cmi.success_status"] = "unknown"; }
+    saveRecord();
+}
+
+function getLessonStatus(){
+    if (store["cmi.core.lesson_status"] !== undefined){ return store["cmi.core.lesson_status"]; }
+    //derive from the 2004-style pair if a 2004 course wrote it first
+    if (store["cmi.success_status"] === "passed" || store["cmi.success_status"] === "failed"){ return store["cmi.success_status"]; }
+    return store["cmi.completion_status"] || "not attempted";
+}
+
+function translate12(element, value){
+    //"cmi.interactions.n.student_response" -> learner_response (2004 name)
+    var m = element.match(/^(cmi\.interactions\.\d+\.)student_response$/);
+    if (m){ return { key: m[1] + "learner_response", value: value }; }
+    return { key: map12[element] || element, value: value };
+}
+
+window.API = {
+    LMSInitialize: function(parameter){
+        if (!beginSession("1.2")){ lastError = "101"; return "false"; }
+        return "true";
+    },
+    LMSFinish: function(parameter){
+        if (apiState !== "running"){ lastError = "101"; return "false"; }
+        apiState = "terminated";
+        saveRecord();
+        lastError = "0";
+        return "true";
+    },
+    LMSGetValue: function(element){
+        if (apiState !== "running"){ lastError = "301"; return ""; }
+        lastError = "0";
+        if (element === "cmi.core.lesson_status"){ return getLessonStatus(); }
+        if (element === "cmi.core._children"){ return "student_id,student_name,lesson_location,credit,lesson_status,entry,score,total_time,exit,session_time"; }
+        if (element === "cmi.objectives._children"){ return "id,score,status"; }
+        if (element === "cmi.interactions._children"){ return "id,objectives,time,type,correct_responses,weighting,student_response,result,latency"; }
+        if (element === "cmi.interactions._count"){ return store["cmi.interactions._count"] || "0"; }
+        if (element === "cmi.objectives._count"){ return store["cmi.objectives._count"] || "0"; }
+        if (element === "cmi.core.entry"){ return store["cmi.entry"] || "ab-initio"; }
+        var key = map12[element] || element;
+        var value = store[key];
+        return (value === undefined) ? defaultFor(element) : value;
+    },
+    LMSSetValue: function(element, value){
+        if (apiState !== "running"){ lastError = "351"; return "false"; }
+        if (element === "cmi.core.lesson_status"){ setLessonStatus(String(value)); lastError = "0"; return "true"; }
+        //1.2 objective status also conflates completion and success
+        var om = element.match(/^(cmi\.objectives\.\d+\.)status$/);
+        if (om){
+            store[element] = String(value);
+            if (String(value) === "passed"){ store[om[1] + "success_status"] = "passed"; }
+            else if (String(value) === "failed"){ store[om[1] + "success_status"] = "failed"; }
+            growCollection("cmi.objectives", element);
+            saveRecord();
+            lastError = "0";
+            return "true";
+        }
+        var t = translate12(element, value);
+        store[t.key] = String(t.value);
+        growCollection("cmi.interactions", t.key);
+        growCollection("cmi.objectives", t.key);
+        saveRecord();
+        lastError = "0";
+        return "true";
+    },
+    LMSCommit: function(parameter){ lastError = "0"; return "true"; },
+    LMSGetLastError: function(){ return lastError; },
+    LMSGetErrorString: function(code){ return (code === "0" || code === 0) ? "No error" : "SCORM 1.2 error " + code; },
+    LMSGetDiagnostic: function(code){ return ""; }
+};
+
+/*************************************/
+//Learner record panel (hidden by default)
+/*************************************/
+function togglePanel(){
+    var app = document.getElementById("app");
+    var on = app.classList.toggle("panel-on");
+    document.getElementById("panelToggle").textContent = on ? "Hide learner record" : "Show learner record";
+}
+
+function esc(s){
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function badge(value){
+    var cls = { "completed": "b-completed", "passed": "b-passed", "incomplete": "b-incomplete",
+                "failed": "b-failed", "unknown": "b-unknown", "correct": "b-correct",
+                "incorrect": "b-incorrect" }[value] || "b-unknown";
+    return '<span class="badge ' + cls + '">' + esc(value || "") + "</span>";
+}
+function row(k, v){ return "<tr><td class='k'>" + k + "</td><td class='v'>" + v + "</td></tr>"; }
+
+function renderPanel(){
+    var count, i, html;
+
+    document.getElementById("learnerTable").innerHTML =
+        row("Name", esc(store["cmi.learner_name"] || "")) +
+        row("ID", esc(store["cmi.learner_id"] || "")) +
+        row("Connected via", badge(activeStandard ? ("SCORM " + activeStandard) : "not connected")) +
+        row("API state", badge(apiState));
+
+    html = row("Completion", badge(store["cmi.completion_status"])) +
+           row("Success", badge(store["cmi.success_status"]));
+    if (store["cmi.score.scaled"] !== undefined){ html += row("Score (scaled)", esc(store["cmi.score.scaled"])); }
+    if (store["cmi.score.raw"] !== undefined){ html += row("Score (raw)", esc(store["cmi.score.raw"])); }
+    if (store["cmi.progress_measure"] !== undefined){ html += row("Progress", esc(store["cmi.progress_measure"])); }
+    html += row("Bookmark (location)", esc(store["cmi.location"] || "(none)")) +
+            row("Entry", esc(store["cmi.entry"] || "ab-initio")) +
+            row("Session time", esc(store["cmi.session_time"] || "(in session)"));
+    if (store["cmi.suspend_data"] !== undefined){
+        html += row("Suspend data", esc(store["cmi.suspend_data"].length) + " chars");
+    }
+    if (store["cmi.core.lesson_status"] !== undefined){
+        html += row("Lesson status (1.2)", badge(store["cmi.core.lesson_status"]));
+    }
+    document.getElementById("statusTable").innerHTML = html;
+
+    var objCount = parseInt(store["cmi.objectives._count"] || "0", 10);
+    html = "";
+    for (i = 0; i < objCount; i++){
+        html += "<tr><td class='v'>" + esc(store["cmi.objectives." + i + ".id"] || "?") + "</td><td>" +
+                badge(store["cmi.objectives." + i + ".completion_status"]) + " " +
+                badge(store["cmi.objectives." + i + ".success_status"]) + "</td></tr>";
+        if (store["cmi.objectives." + i + ".score.scaled"] !== undefined){
+            html += "<tr><td class='k'>&nbsp;&nbsp;score</td><td class='v'>" +
+                    esc(store["cmi.objectives." + i + ".score.scaled"]) + "</td></tr>";
+        }
+        if (store["cmi.objectives." + i + ".progress_measure"] !== undefined){
+            html += "<tr><td class='k'>&nbsp;&nbsp;progress</td><td class='v'>" +
+                    esc(store["cmi.objectives." + i + ".progress_measure"]) + "</td></tr>";
+        }
+    }
+    document.getElementById("objectivesTable").innerHTML =
+        html || "<tr><td class='hint'>none recorded yet</td></tr>";
+
+    var intCount = parseInt(store["cmi.interactions._count"] || "0", 10);
+    html = "";
+    var start = Math.max(0, intCount - 10);
+    for (i = start; i < intCount; i++){
+        html += "<tr><td class='v'>" + esc((store["cmi.interactions." + i + ".id"] || "?").replace("com.scorm.golfsamples.interactions.", "")) + "</td><td>" +
+                esc(store["cmi.interactions." + i + ".learner_response"] || "") + " " +
+                badge(store["cmi.interactions." + i + ".result"]) + "</td></tr>";
+    }
+    document.getElementById("interactionsTable").innerHTML =
+        html || "<tr><td class='hint'>none recorded yet</td></tr>";
+
+    var dataCount = parseInt(store["adl.data._count"] || "0", 10);
+    html = "";
+    for (i = 0; i < dataCount; i++){
+        html += row(store["adl.data." + i + ".id"] || "bucket " + i, esc(store["adl.data." + i + ".store"] || ""));
+    }
+    document.getElementById("dataBucketsTable").innerHTML =
+        html || "<tr><td class='hint'>none</td></tr>";
+}
+
+function resetProgress(){
+    if (!confirm("Reset all progress for this example?")){ return; }
+    localStorage.removeItem(storeKey);
+    location.reload();
+}
+
+setInterval(renderPanel, 500);
+renderPanel();
+</script>
+</body>
+</html>
