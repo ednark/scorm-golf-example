@@ -1,0 +1,46 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" dir="ltr" lang="en-US">
+<head>
+    <title>Playing - Video Example</title>
+    <style type="text/css" media="screen">
+		@import url( ../shared/style.css );
+	</style>
+	<script src="../shared/scormfunctions.js" type="text/javascript"></script>
+	<script src="../shared/contentfunctions.js" type="text/javascript"></script>
+    <style type="text/css">
+        video#golfvideo
+        {
+            float: right;
+            width: 400px;
+            margin-left: 10px;
+            margin-right: 10px;
+            border: solid 1px Black;
+        }
+    </style>
+</head>
+<body>
+<h1>Playing - Video Example</h1>
+<video src="video.mp4" id="golfvideo" controls preload="metadata">
+    <track src="video.vtt" kind="captions" srclang="en" label="English" />
+    <p>Your browser does not support the HTML5 video element.</p>
+</video>
+
+<h2>About this page</h2>
+
+<p>This page demonstrates video embedded in SCORM content. The video is
+   packaged as an asset inside the content package and declared in
+   <em>imsmanifest.xml</em>, the same way the images in this course are.</p>
+
+<p>It is an HTML5 <code>&lt;video&gt;</code> element playing an MP4
+   (H.264), which plays in every modern browser and LMS without plugins.
+   Captions are supplied via a WebVTT <code>&lt;track&gt;</code> element
+   for accessibility.</p>
+
+<p>Inside an LMS, video playback position or completion could be reported
+   to the SCORM data model (for example, via a learning objective when the
+   video finishes playing). On a plain web host, playback works the same
+   but nothing is recorded anywhere &mdash; which is exactly the boundary
+   this example set is built to demonstrate.</p>
+
+</body>
+</html>
